@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-3 px-4" style="max-width:1040px">
+
+{# ── Warnungen ─────────────────────────────────────────────────────────────── #}
+{% if result.warnings %}
+<div class="alert alert-warning mb-3">
+  {% for w in result.warnings %}<div>&#9888; {{ w }}</div>{% endfor %}
+</div>
+{% endif %}
+
+{# Optimum-Szenario ermitteln #}
+{% set opt = namespace(s=none) %}
+{% for s in result.scenarios %}{% if s.is_optimum %}{% set opt.s = s %}{% endif %}{% endfor %}
+{% if not opt.s and result.scenarios %}{% set opt.s = result.scenarios[0] %}{% endif %}
+
+{# ── KPI-Karten ────────────────────────────────────────────────────────────── #}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="kpi-main">
+      <div style="font-size:.85rem;opacity:.75">{{ UI.kpi_damage }}</div>
+      <div class="value">{{ result.total_damage_eur | eur }}</div>
+      <div style="font-size:.78rem;opacity:.65">jährlicher Gesamtschaden · Domäne: {{ result.domain }}</div>
+    </div>
+  </div>
+  {% if opt.s %}
+  <div class="col-6 col-md-2">
+    <div class="mini">
+      <div class="small text-muted">Einsparung p.a. <span class="badge-optimum ms-1">Optimum</span></div>
+      <div class="val">{{ opt.s.annual_savings_eur | eur }}</div>
+      <div class="small text-muted">{{ opt.s.quality_target_pct | int }} % Wirksamkeit</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="mini">
+      <div class="small text-muted">2J-ROI</div>
+      <div class="val">
+        {% if opt.s.roi_2yr_pct is not none %}{{ opt.s.roi_2yr_pct | round(0) | int }} %{% else %}–{% endif %}
+      </div>
+      <div class="small text-muted">{{ opt.s.name }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="mini">
+      <div class="small text-muted">Break-Even</div>
+      <div class="val">
+        {% if opt.s.break_even_months is not none %}{{ opt.s.break_even_months | round(1) }} Mo.{% else %}–{% endif %}
+      </div>
+      <div class="small text-muted">ab Projektstart</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="mini">
+      <div class="small text-muted">Investition <span class="badge-optimum ms-1">Optimum</span></div>
+      <div class="val">{{ opt.s.investment_eur | eur }}</div>
+      <div class="small text-muted">{{ opt.s.name }} · OpEx: {{ opt.s.annual_opex_eur | eur }}/J</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# ── Schadensaufschlüsselung ───────────────────────────────────────────────── #}
+{% set cat_colors = ["var(--a)", "var(--b)", "var(--c)", "var(--d)"] %}
+<div class="cat-card mb-3">
+  <div class="card-head">
+    <span>{{ UI.res_categories }}</span>
+    <span class="fw-normal text-muted" style="font-size:.85rem">Gesamt: {{ result.total_damage_eur | eur }} / Jahr</span>
+  </div>
+  <div class="cost-row">
+    {% for cat in result.categories %}
+    {% set color = cat_colors[loop.index0] %}
+    <div class="mb-3">
+      <div class="d-flex justify-content-between mb-1">
+        <span class="fw-semibold" style="font-size:.88rem;color:{{ color }}">{{ cat.name }}</span>
+        <span style="font-size:.88rem">{{ cat.total_eur | eur }}&nbsp;&nbsp;<span class="text-muted">({{ cat.share_pct | pct }})</span></span>
+      </div>
+      <div style="height:12px;background:#eee;border-radius:6px;overflow:hidden">
+        <div style="height:100%;width:{{ [cat.share_pct,100]|min | round(1) }}%;background:{{ color }};border-radius:6px;transition:width .4s"></div>
+      </div>
+      {% if cat.items %}
+      <div class="mt-1">
+        {% for item in cat.items %}{% if item.amount_eur > 0 %}
+        <span class="me-3" style="font-size:.75rem;color:#666">{{ item.name }}: {{ item.amount_eur | eur }}</span>
+        {% endif %}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{# ── Investitionsszenarien-Tabelle ─────────────────────────────────────────── #}
+{% if result.scenarios %}
+<div class="cat-card mb-3" style="border-color:#388e3c">
+  <div class="card-head" style="color:#2e7d32">
+    <span>Investitionsszenarien – Loshin (2011) Cost-Tradeoff</span>
+    <span class="fw-normal text-muted" style="font-size:.8rem">Optimum = niedrigste 2-Jahres-Gesamtkosten</span>
+  </div>
+  <div class="cost-row p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 result-table">
+        <thead>
+          <tr>
+            <th>Szenario</th>
+            <th class="text-end">Ziel %</th>
+            <th class="text-end">Investition</th>
+            <th class="text-end">OpEx/Jahr</th>
+            <th class="text-end">Einsparung/Jahr</th>
+            <th class="text-end">Restschaden/Jahr</th>
+            <th class="text-end">2J-ROI</th>
+            <th class="text-end">Break-Even</th>
+            <th class="text-end">2J-Gesamtkosten</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in result.scenarios %}
+          <tr{% if s.is_optimum %} class="optimum-row"{% endif %}>
+            <td>
+              {{ s.name }}
+              {% if s.is_optimum %}<span class="badge-optimum ms-1">Optimum</span>{% endif %}
+            </td>
+            <td class="text-end">{{ s.quality_target_pct | int }} %</td>
+            <td class="text-end">{{ s.investment_eur | eur }}</td>
+            <td class="text-end">{{ s.annual_opex_eur | eur }}</td>
+            <td class="text-end">{{ s.annual_savings_eur | eur }}</td>
+            <td class="text-end">{{ s.residual_damage_eur | eur }}</td>
+            <td class="text-end">
+              {% if s.roi_2yr_pct is not none %}{{ s.roi_2yr_pct | round(1) }} %{% else %}–{% endif %}
+            </td>
+            <td class="text-end">
+              {% if s.break_even_months is not none %}{{ s.break_even_months | round(1) }} Mo.{% else %}–{% endif %}
+            </td>
+            <td class="text-end fw-semibold">{{ s.total_2yr_costs_eur | eur }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── ROI-Kurve ─────────────────────────────────────────────────────────────── #}
+{% set has_invest = namespace(v=false) %}
+{% for s in result.scenarios %}
+  {% if s.investment_eur > 0 or s.annual_opex_eur > 0 %}{% set has_invest.v = true %}{% endif %}
+{% endfor %}
+{% if result.scenarios and has_invest.v %}
+<div class="cat-card mb-3" style="border-color:#1565C0">
+  <div class="card-head" style="color:#1565C0">
+    <span>ROI-Kurve – Wirtschaftliches Optimum</span>
+    <span class="fw-normal text-muted" style="font-size:.8rem">
+      Interpolation über alle Qualitätsziele · Zeigt, bei welchem Bereinigungsgrad der ROI maximal ist
+    </span>
+  </div>
+  <div class="cost-row">
+    <canvas id="roiCurveChart" style="max-height:300px"></canvas>
+    <div id="roi-curve-note" class="hint mt-2" style="font-size:.88rem"></div>
+    <div class="hint mt-1">
+      Basis: lineare Interpolation der eingegebenen Szenarien (Invest + OpEx). Nullpunkt (0 %, 0 EUR) wird als Ankerpunkt gesetzt.
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Top-5 Schadenstreiber ─────────────────────────────────────────────────── #}
+{% if result.top5_drivers %}
+<div class="cat-card mb-3">
+  <div class="card-head">
+    <span>{{ UI.res_top5 }}</span>
+  </div>
+  <div class="cost-row p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 result-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{{ UI.col_position }}</th>
+            <th>{{ UI.col_category }}</th>
+            <th class="text-end">{{ UI.col_amount }}</th>
+            <th>{{ UI.col_source }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in result.top5_drivers %}
+          <tr>
+            <td class="text-muted">{{ loop.index }}</td>
+            <td>{{ item.name }}</td>
+            <td><span style="font-size:.78rem;padding:.15rem .45rem;border-radius:4px;background:#eee;color:#333">{{ item.category }}</span></td>
+            <td class="text-end fw-semibold">{{ item.amount_eur | eur }}</td>
+            <td class="text-muted" style="font-size:.78rem">{{ item.source }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Zusammenfassung ───────────────────────────────────────────────────────── #}
+{% if opt.s %}
+<div class="summary mb-4">
+  <strong>Zusammenfassung:</strong>
+  Der jährliche Gesamtschaden durch fehlerhafte Stammdaten beträgt <strong>{{ result.total_damage_eur | eur }}</strong>.
+  Das ökonomisch optimale Szenario ist <strong>{{ opt.s.name }}</strong>
+  ({{ opt.s.quality_target_pct | int }} % Qualitätsziel): mit einer Einmalinvestition von
+  <strong>{{ opt.s.investment_eur | eur }}</strong> und jährlichen Betriebskosten von
+  <strong>{{ opt.s.annual_opex_eur | eur }}</strong> werden jährlich
+  <strong>{{ opt.s.annual_savings_eur | eur }}</strong> eingespart.
+  {% if opt.s.roi_2yr_pct is not none %}
+  Der 2-Jahres-ROI beträgt <strong>{{ opt.s.roi_2yr_pct | round(1) }} %</strong>.
+  {% endif %}
+  {% if opt.s.break_even_months is not none %}
+  Der Break-Even wird nach <strong>{{ opt.s.break_even_months | round(1) }} Monaten</strong> erreicht.
+  {% endif %}
+</div>
+{% endif %}
+
+{# ── Action-Bar ────────────────────────────────────────────────────────────── #}
+<div class="action-bar">
+  <a href="/" class="btn-calc" style="text-decoration:none">{{ UI.btn_back }}</a>
+  <form method="POST" action="/export/pdf" style="display:inline">
+    <input type="hidden" name="result_json" id="result_json_input">
+    <button type="submit" class="btn btn-outline-primary" onclick="prepareExport()">
+      {{ UI.btn_export_pdf }}
+    </button>
+  </form>
+</div>
+
+</div>
+{% block scripts %}
+<script>
+// Serialise the result data for the PDF export form
+var _resultData = {
+  domain:           {{ result.domain | tojson }},
+  total_damage_eur: {{ result.total_damage_eur }},
+  scenarios: [
+    {% for s in result.scenarios %}{
+      name:               {{ s.name | tojson }},
+      quality_target_pct: {{ s.quality_target_pct }},
+      effectiveness:      {{ s.effectiveness }},
+      investment_eur:     {{ s.investment_eur }},
+      annual_opex_eur:    {{ s.annual_opex_eur }},
+      annual_savings_eur: {{ s.annual_savings_eur }},
+      residual_damage_eur:{{ s.residual_damage_eur }},
+      roi_2yr_pct:        {{ s.roi_2yr_pct if s.roi_2yr_pct is not none else 'null' }},
+      break_even_months:  {{ s.break_even_months if s.break_even_months is not none else 'null' }},
+      total_2yr_costs_eur:{{ s.total_2yr_costs_eur }},
+      is_optimum:         {{ 'true' if s.is_optimum else 'false' }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ],
+  categories: [
+    {% for cat in result.categories %}{
+      name:      {{ cat.name | tojson }},
+      total_eur: {{ cat.total_eur }},
+      share_pct: {{ cat.share_pct }},
+      items: [{% for item in cat.items %}{ name: {{ item.name | tojson }}, amount_eur: {{ item.amount_eur }} }{% if not loop.last %},{% endif %}{% endfor %}]
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ],
+  top5_drivers: [
+    {% for item in result.top5_drivers %}{ name: {{ item.name | tojson }}, category: {{ item.category | tojson }}, amount_eur: {{ item.amount_eur }}, source: {{ item.source | tojson }} }{% if not loop.last %},{% endif %}{% endfor %}
+  ],
+  comments: {{ comments | tojson if comments is defined else '{}' }}
+};
+
+function prepareExport() {
+  document.getElementById('result_json_input').value = JSON.stringify(_resultData);
+}
+</script>
+{% set has_invest2 = namespace(v=false) %}
+{% for s in result.scenarios %}{% if s.investment_eur > 0 or s.annual_opex_eur > 0 %}{% set has_invest2.v = true %}{% endif %}{% endfor %}
+{% if result.scenarios and has_invest2.v %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  const totalDmg = {{ result.total_damage_eur }};
+
+  // Eingegebene Szenarien aufsteigend sortiert – KEIN künstlicher 0-Ankerpunkt
+  const pts = [
+    {% for s in result.scenarios %}
+    { t: {{ s.quality_target_pct }}, inv: {{ s.investment_eur }}, opex: {{ s.annual_opex_eur }} },
+    {% endfor %}
+  ].sort(function(a, b) { return a.t - b.t; });
+
+  const tMin = pts.length > 0 ? pts[0].t : 1;
+  const tMax = pts.length > 0 ? pts[pts.length - 1].t : 100;
+
+  function lerp(x) {
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      if (x >= a.t && x <= b.t) {
+        var frac = (b.t === a.t) ? 0 : (x - a.t) / (b.t - a.t);
+        return { inv: a.inv + frac * (b.inv - a.inv), opex: a.opex + frac * (b.opex - a.opex) };
+      }
+    }
+    // Extrapolation jenseits des letzten Szenarios
+    var n = pts.length - 1;
+    var a2 = pts[n - 1], b2 = pts[n];
+    var frac2 = (b2.t === a2.t) ? 1 : (x - a2.t) / (b2.t - a2.t);
+    return {
+      inv:  Math.max(0, a2.inv  + frac2 * (b2.inv  - a2.inv)),
+      opex: Math.max(0, a2.opex + frac2 * (b2.opex - a2.opex))
+    };
+  }
+
+  var labels = [], roiVals = [], bepVals = [];
+  for (var t = tMin; t <= tMax; t++) {
+    var eff = t / 100;
+    var c = lerp(t);
+    var savings = totalDmg * eff;
+    var total2yr = c.inv + c.opex * 2;
+    var roi = total2yr > 0 ? ((savings * 2) - c.inv - c.opex * 2) / total2yr * 100 : null;
+    var net = savings - c.opex;
+    var bep = (net > 0) ? c.inv / (net / 12) : null;
+    labels.push(t + ' %');
+    roiVals.push(roi !== null ? Math.round(roi * 10) / 10 : null);
+    bepVals.push(bep !== null ? Math.round(bep * 10) / 10 : null);
+  }
+
+  // Optimum: das berechnete is_optimum-Szenario markieren (niedrigste 2-Jahreskosten)
+  var optScen = pts.find(function(p) {
+    return _resultData.scenarios.some(function(s) {
+      return s.is_optimum && Math.round(s.quality_target_pct) === Math.round(p.t);
+    });
+  });
+  var optT = optScen ? optScen.t : pts[0].t;
+  var optIdx = Math.max(0, Math.round(optT) - Math.round(tMin));
+  if (optIdx >= roiVals.length) optIdx = roiVals.length - 1;
+  var maxROI = roiVals[optIdx] !== null ? roiVals[optIdx] : 0;
+  var optBep = bepVals[optIdx];
+
+  // Punkte-Styling: Optimum hervorheben
+  var ptColors = roiVals.map(function(_, i) { return i === optIdx ? '#2e7d32' : 'rgba(21,101,192,0.35)'; });
+  var ptSizes  = roiVals.map(function(_, i) { return i === optIdx ? 8 : 2; });
+
+  new Chart(document.getElementById('roiCurveChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: '2J-ROI (%)',
+          data: roiVals,
+          borderColor: '#1565C0',
+          backgroundColor: 'rgba(21,101,192,0.07)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: ptSizes,
+          pointBackgroundColor: ptColors,
+          yAxisID: 'yRoi',
+          spanGaps: false
+        },
+        {
+          label: 'Break-Even (Monate)',
+          data: bepVals,
+          borderColor: '#E65100',
+          fill: false,
+          tension: 0.35,
+          pointRadius: 2,
+          borderDash: [4, 3],
+          yAxisID: 'yBep',
+          spanGaps: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          title: { display: true, text: 'Qualitätsziel / Bereinigungsgrad' },
+          ticks: { maxTicksLimit: 20 }
+        },
+        yRoi: {
+          position: 'left',
+          title: { display: true, text: '2J-ROI (%)' }
+        },
+        yBep: {
+          position: 'right',
+          title: { display: true, text: 'Break-Even (Monate)' },
+          grid: { drawOnChartArea: false }
+        }
+      },
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: {
+          callbacks: {
+            afterTitle: function(items) {
+              return items[0].dataIndex === optIdx ? ['★ Optimaler ROI-Punkt'] : [];
+            }
+          }
+        }
+      }
+    }
+  });
+
+  var noteEl = document.getElementById('roi-curve-note');
+  if (noteEl) {
+    var bepStr = optBep !== null ? ', Break-Even nach <strong>' + optBep.toFixed(1) + ' Monaten</strong>' : '';
+    noteEl.innerHTML =
+      '<strong>&#9654; Wirtschaftliches Optimum:</strong> Szenario bei <strong>' +
+      Math.round(optT) + ' % Qualitätsziel</strong> ergibt den besten 2-Jahres-ROI von <strong>' +
+      maxROI.toFixed(1) + ' %</strong>' + bepStr + '.';
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}
+{% endblock %}

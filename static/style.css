@@ -1,0 +1,294 @@
+/* Stammdaten ROI Calculator V3 – custom styles on top of Bootstrap 5.3.3 */
+:root {
+  --dark: #1a2b4a;
+  --mid:  #2c4a7a;
+  --a:    #1565C0;
+  --b:    #E65100;
+  --c:    #6A1B9A;
+  --d:    #B71C1C;
+}
+
+body { background: #f4f6fb; font-family: Segoe UI, Arial, sans-serif; }
+
+header { background: var(--dark); color: white; padding: 1.25rem 2rem; }
+header h1 { font-size: 1.35rem; margin: 0; font-weight: 700; }
+
+/* ── Category cards ───────────────────────────────────────────────────────── */
+.cat-card {
+  background: white;
+  border-left: 5px solid var(--mid);
+  border-radius: 10px;
+  box-shadow: 0 1px 6px rgba(0,0,0,.08);
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+}
+.cat-a { border-color: var(--a); }
+.cat-b { border-color: var(--b); }
+.cat-c { border-color: var(--c); }
+.cat-d { border-color: var(--d); }
+
+.card-head {
+  padding: .85rem 1.2rem;
+  border-bottom: 1px solid #eee;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.cat-a .card-head { color: var(--a); }
+.cat-b .card-head { color: var(--b); }
+.cat-c .card-head { color: var(--c); }
+.cat-d .card-head { color: var(--d); }
+
+.cost-row {
+  padding: .8rem 1.2rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+.cost-row:last-child { border-bottom: 0; }
+
+label { font-size: .86rem; font-weight: 650; margin-bottom: .25rem; }
+.hint { font-size: .76rem; color: #666; }
+input::placeholder, textarea::placeholder { color: #c8c7c7 !important; opacity: 1; }
+
+.cat-info-icon {
+  font-size: .8rem;
+  cursor: pointer;
+  opacity: .7;
+  font-weight: 400;
+  vertical-align: middle;
+  background: none;
+  border: none;
+  padding: 0 .15rem;
+  line-height: 1;
+  transition: opacity .15s;
+}
+.cat-info-icon:hover { opacity: 1; }
+
+/* ── Min / Std Toggle-Regler ─────────────────────────────────────────────── */
+.time-unit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  user-select: none;
+}
+.tut-opt {
+  font-size: .75rem;
+  color: #aaa;
+  font-weight: 600;
+  transition: color .2s;
+  min-width: 1.6rem;
+  text-align: center;
+}
+.tut-opt.tut-active { color: var(--a); }
+.tut-track {
+  position: relative;
+  width: 36px;
+  height: 18px;
+  background: #dde1ea;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: background .2s;
+  flex-shrink: 0;
+}
+.tut-track.tut-on { background: var(--a); }
+.tut-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  transition: left .2s;
+  pointer-events: none;
+}
+.tut-track.tut-on .tut-thumb { left: 20px; }
+
+/* ── Formel-Darstellung im Info-Modal ────────────────────────────────────── */
+.formula-block { font-size: .9rem; color: #222; }
+.formula-label {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #888;
+  margin-bottom: .25rem;
+}
+.formula-expr {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  font-size: .95rem;
+  color: #1a2b4a;
+  line-height: 1;
+}
+/* Bruch */
+.f-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 .2rem;
+}
+.f-frac > span:first-child {
+  border-bottom: 1.5px solid #444;
+  padding: 0 .3rem .1rem;
+  font-size: .85em;
+  white-space: nowrap;
+}
+.f-frac > span:last-child {
+  padding: .1rem .3rem 0;
+  font-size: .85em;
+  white-space: nowrap;
+}
+/* Größerer Bruch (für ROI) */
+.f-frac-lg > span:first-child,
+.f-frac-lg > span:last-child { font-size: .9em; }
+/* Klammer um Ausdruck */
+.f-paren {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 .1rem;
+}
+.f-paren::before { content: '('; margin-right: .1rem; font-size: 1.4em; line-height: 1; color: #555; }
+.f-paren::after  { content: ')'; margin-left:  .1rem; font-size: 1.4em; line-height: 1; color: #555; }
+/* Einheiten (klein, grau) */
+.f-unit { font-size: .75em; color: #777; margin-left: .05rem; }
+
+.input-group-text { min-width: 52px; justify-content: center; font-size: .8rem; }
+
+/* ── System rows (Category C) ────────────────────────────────────────────── */
+.system-row {
+  background: #fafbff;
+  border: 1px solid #e1e8f5;
+  border-radius: 8px;
+  padding: .55rem;
+  margin-bottom: .5rem;
+}
+
+/* ── Scenario rows (Investment) ──────────────────────────────────────────── */
+.scen-row {
+  background: #f5f9f5;
+  border: 1px solid #c8e6c9;
+  border-radius: 8px;
+  padding: .55rem;
+  margin-bottom: .5rem;
+}
+
+/* ── Sticky action bar ───────────────────────────────────────────────────── */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  border-top: 2px solid var(--dark);
+  padding: 1rem 2rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  box-shadow: 0 -2px 12px rgba(0,0,0,.1);
+  z-index: 10;
+}
+.btn-calc {
+  background: var(--dark);
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  padding: .65rem 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-calc:hover { background: var(--mid); color: white; }
+
+/* ── KPI cards ────────────────────────────────────────────────────────────── */
+.kpi-main {
+  background: var(--dark);
+  color: white;
+  border-radius: 12px;
+  padding: 1.4rem;
+  text-align: center;
+}
+.kpi-main .value { font-size: 2.25rem; font-weight: 800; }
+
+.mini {
+  background: white;
+  border-radius: 10px;
+  padding: 1rem;
+  text-align: center;
+  box-shadow: 0 1px 6px rgba(0,0,0,.08);
+  height: 100%;
+}
+.mini .val { font-size: 1.35rem; font-weight: 800; color: var(--dark); }
+
+/* ── Badges ──────────────────────────────────────────────────────────────── */
+.badge-optimum {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-radius: 999px;
+  padding: .2rem .6rem;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+/* ── Result tables ───────────────────────────────────────────────────────── */
+.result-table th { background: var(--dark); color: white; font-size: .8rem; }
+.result-table td { font-size: .85rem; vertical-align: middle; }
+.result-table tr.optimum-row { background: #f0fdf4; font-weight: 600; }
+
+.summary {
+  background: #e8f0fe;
+  border-left: 4px solid var(--mid);
+  border-radius: 8px;
+  padding: 1rem;
+  line-height: 1.55;
+  font-size: .9rem;
+}
+
+/* ── Domain hint note ────────────────────────────────────────────────────── */
+.domain-hint {
+  background: #fff8e1;
+  border-left: 4px solid #f9a825;
+  border-radius: 6px;
+  padding: .5rem .9rem;
+  font-size: .8rem;
+  color: #555;
+  margin-bottom: .75rem;
+}
+
+/* ── Historical note field ───────────────────────────────────────────────── */
+.hist-note { font-size: .78rem; color: #666; }
+
+/* ── Process mode toggle ─────────────────────────────────────────────────── */
+.proc-mode-toggle {
+  display: inline-flex;
+  background: rgba(44, 74, 122, 0.10);
+  border: 1.5px solid rgba(44, 74, 122, 0.22);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+  backdrop-filter: blur(4px);
+  flex-shrink: 0;
+}
+.proc-mode-opt {
+  padding: .38rem .95rem;
+  border-radius: 6px;
+  font-size: .82rem;
+  font-weight: 600;
+  color: #4a5c7a;
+  cursor: pointer;
+  transition: background .18s, color .18s, box-shadow .18s;
+  user-select: none;
+  white-space: nowrap;
+}
+.proc-mode-opt:hover {
+  background: rgba(44, 74, 122, 0.10);
+}
+.proc-mode-opt.active {
+  background: var(--mid);
+  color: white;
+  box-shadow: 0 2px 8px rgba(44, 74, 122, 0.25);
+}

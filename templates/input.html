@@ -1,0 +1,1140 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-3 px-4" style="max-width:1040px">
+
+{# ── Error alerts ──────────────────────────────────────────────────────────── #}
+{% if errors %}
+<div class="alert alert-danger" role="alert">
+  <strong>Eingabefehler:</strong>
+  <ul class="mb-0 mt-1">
+    {% for e in errors %}{% if e %}<li>{{ e }}</li>{% endif %}{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="POST" action="/calculate" id="roi-form">
+<input type="hidden" name="_submitted" value="1">
+
+{# ── Hinweise ──────────────────────────────────────────────────────────────── #}
+<div class="domain-hint mb-2">
+  <strong>Hinweis:</strong> Die grau hinterlegten Werte sind <strong>Beispielwerte (Richtwerte)</strong> nach Zoder (2015) – sie fließen <em>nicht</em> in die Berechnung ein. Tragen Sie Ihre eigenen Werte ein, um eine unternehmensindividuelle Analyse zu erhalten.
+</div>
+<div class="alert alert-info py-2 mb-3" style="font-size:.88rem">
+  <strong>Nicht alle Kostenkategorien müssen befüllt werden.</strong>
+  Füllen Sie nur die Kategorien aus, für die Ihnen Daten vorliegen – leere Kategorien werden als 0 gewertet und nicht einbezogen. Sie können Kategorien per Klick auf die Kopfzeile ein- und ausklappen.
+</div>
+
+{# ── Richtwerte-Toggle ─────────────────────────────────────────────────────── #}
+<div class="d-flex justify-content-end mb-2">
+  <button type="button" class="btn btn-sm btn-outline-secondary" id="bm-toggle-btn" onclick="toggleBenchmarks()">
+    Richtwerte ausblenden
+  </button>
+</div>
+
+{# ══════════════════════════════════════════════════════════════════════════════
+   Kategorie A – Direkte Kosten
+   ══════════════════════════════════════════════════════════════════════════════ #}
+<div class="cat-card cat-a mb-3">
+  <div class="card-head collapse-head" data-target="cat-a-body" style="cursor:pointer" title="Klicken zum Ein-/Ausklappen">
+    <span>{{ UI.sec_a_title }} <button type="button" class="cat-info-icon" onclick="event.stopPropagation();showInfoModal('A – Direkte Kosten','Loshin (2011)',`
+<div class='formula-block'>
+  <div class='formula-label'>Fehlerkosten</div>
+  <div class='formula-expr'>Fälle<span class='f-unit'>/Mo</span> &times; 12 &times; <span class='f-frac'><span>Minuten</span><span>60</span></span> &times; Stundensatz</div>
+  <div class='formula-label mt-2'>Korrekturen</div>
+  <div class='formula-expr'>Korrekturen<span class='f-unit'>/Mo</span> &times; 12 &times; <span class='f-frac'><span>Minuten</span><span>60</span></span> &times; Stundensatz</div>
+  <div class='formula-label mt-2'>Ticketkosten</div>
+  <div class='formula-expr'>Tickets<span class='f-unit'>/Mo</span> &times; 12 &times; <span class='f-frac'><span>Minuten</span><span>60</span></span> &times; Stundensatz</div>
+</div>`)">ⓘ</button></span>
+    <span class="text-muted fw-normal" style="font-size:.8rem">{{ UI.sec_a_desc }}</span>
+    <span class="collapse-icon ms-auto">▲</span>
+  </div>
+  <div id="cat-a-body">
+
+  {# A1 – Fehler #}
+  <div class="cost-row">
+    <div class="fw-semibold mb-2" style="color:var(--a)">Fehler durch falsche Stammdaten</div>
+    <div class="row g-2">
+      <div class="col-sm-4">
+        <label class="form-label">Fälle / Retouren pro Monat</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control" name="err_cases"
+                 value="{{ form.get('err_cases','') }}"
+                 placeholder="{{ bm.direct.errors.cases_per_month }}"
+                 min="0" step="1">
+          <span class="input-group-text">/Mo</span>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label time-label-err">Minuten zur Behebung</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control time-input-err" name="err_hours"
+                 value="{{ form.get('err_hours','') }}"
+                 placeholder="{{ (bm.direct.errors.hours_per_case * 60) | round(0) | int }}"
+                 min="0" step="1">
+          <span class="input-group-text time-unit-err">min</span>
+        </div>
+        <div class="time-unit-toggle mt-1" data-group="err">
+          <span class="tut-opt tut-active">min</span>
+          <button type="button" class="tut-track time-toggle" data-group="err" aria-label="Einheit wechseln"><span class="tut-thumb"></span></button>
+          <span class="tut-opt">h</span>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label">Personenstundenkostensatz</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control rate-input eur-input" name="err_rate"
+                 value="{{ form.get('err_rate','') }}"
+                 placeholder="{{ bm.direct.errors.hourly_rate_eur }}"
+                 min="0" step="0.01">
+          <span class="input-group-text">EUR/h</span>
+        </div>
+        <div class="salary-calc mt-1">
+          <div class="input-group input-group-sm">
+            <input type="number" class="form-control salary-input" placeholder="Jahresgehalt (EUR)" min="0" step="1" style="font-size:.78rem">
+            <button type="button" class="btn btn-outline-secondary btn-sm salary-btn" style="font-size:.75rem">→ Stundensatz</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# A2 – Korrekturen #}
+  <div class="cost-row">
+    <div class="fw-semibold mb-2" style="color:var(--a)">Manuelle Datenkorrekturen</div>
+    <div class="row g-2">
+      <div class="col-sm-4">
+        <label class="form-label">Korrekturen pro Monat</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control" name="cor_count"
+                 value="{{ form.get('cor_count','') }}"
+                 placeholder="{{ bm.direct.corrections.corrections_per_month }}"
+                 min="0" step="1">
+          <span class="input-group-text">/Mo</span>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label time-label-cor">Minuten pro Korrektur</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control time-input-cor" name="cor_hours"
+                 value="{{ form.get('cor_hours','') }}"
+                 placeholder="{{ (bm.direct.corrections.hours_per_correction * 60) | round(0) | int }}"
+                 min="0" step="1">
+          <span class="input-group-text time-unit-cor">min</span>
+        </div>
+        <div class="time-unit-toggle mt-1" data-group="cor">
+          <span class="tut-opt tut-active">min</span>
+          <button type="button" class="tut-track time-toggle" data-group="cor" aria-label="Einheit wechseln"><span class="tut-thumb"></span></button>
+          <span class="tut-opt">h</span>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label">Personenstundenkostensatz</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control rate-input eur-input" name="cor_rate"
+                 value="{{ form.get('cor_rate','') }}"
+                 placeholder="{{ bm.direct.corrections.hourly_rate_eur }}"
+                 min="0" step="0.01">
+          <span class="input-group-text">EUR/h</span>
+        </div>
+        <div class="salary-calc mt-1">
+          <div class="input-group input-group-sm">
+            <input type="number" class="form-control salary-input" placeholder="Jahresgehalt (EUR)" min="0" step="1" style="font-size:.78rem">
+            <button type="button" class="btn btn-outline-secondary btn-sm salary-btn" style="font-size:.75rem">→ Stundensatz</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# A3 – Tickets #}
+  <div class="cost-row">
+    <div class="fw-semibold mb-2" style="color:var(--a)">Support- und Ticketkosten</div>
+    <div class="row g-2">
+      <div class="col-sm-4">
+        <label class="form-label">Datenbezogene Tickets pro Monat</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control" name="tkt_count"
+                 value="{{ form.get('tkt_count','') }}"
+                 placeholder="{{ bm.direct.tickets.tickets_per_month }}"
+                 min="0" step="1">
+          <span class="input-group-text">/Mo</span>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label time-label-tkt">Minuten pro Ticket</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control time-input-tkt" name="tkt_hours"
+                 value="{{ form.get('tkt_hours','') }}"
+                 placeholder="{{ (bm.direct.tickets.hours_per_ticket * 60) | round(0) | int }}"
+                 min="0" step="1">
+          <span class="input-group-text time-unit-tkt">min</span>
+        </div>
+        <div class="time-unit-toggle mt-1" data-group="tkt">
+          <span class="tut-opt tut-active">min</span>
+          <button type="button" class="tut-track time-toggle" data-group="tkt" aria-label="Einheit wechseln"><span class="tut-thumb"></span></button>
+          <span class="tut-opt">h</span>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label">Personenstundenkostensatz</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control rate-input eur-input" name="tkt_rate"
+                 value="{{ form.get('tkt_rate','') }}"
+                 placeholder="{{ bm.direct.tickets.hourly_rate_eur }}"
+                 min="0" step="0.01">
+          <span class="input-group-text">EUR/h</span>
+        </div>
+        <div class="salary-calc mt-1">
+          <div class="input-group input-group-sm">
+            <input type="number" class="form-control salary-input" placeholder="Jahresgehalt (EUR)" min="0" step="1" style="font-size:.78rem">
+            <button type="button" class="btn btn-outline-secondary btn-sm salary-btn" style="font-size:.75rem">→ Stundensatz</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# A4 – Sonstige #}
+  <div class="cost-row">
+    <div class="fw-semibold mb-2" style="color:var(--a)">Sonstige Direktkosten <small class="text-muted fw-normal">(optional)</small></div>
+    <div id="rows-other">
+      {% if form.get("other_label_0") is not none %}
+        {% for i in range(20) %}
+          {% if form.get("other_label_" ~ i) is not none %}
+          <div class="dynamic-row row g-2 mb-2 align-items-center">
+            <div class="col-sm-6">
+              <input type="text" class="form-control form-control-sm" name="other_label_{{ i }}"
+                     value="{{ form.get('other_label_' ~ i, '') }}" placeholder="Bezeichnung">
+            </div>
+            <div class="col-sm-5">
+              <div class="input-group input-group-sm">
+                <input type="number" class="form-control eur-input" name="other_amount_{{ i }}"
+                       value="{{ form.get('other_amount_' ~ i, '') }}" placeholder="0" min="0" step="0.01">
+                <span class="input-group-text">EUR/J</span>
+              </div>
+            </div>
+            <div class="col-sm-1">
+              <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary mt-1" onclick="addRow('other')">{{ UI.btn_add_row }}</button>
+  </div>
+
+  {# Kommentarfeld Kategorie A #}
+  <div class="cost-row pt-2 pb-1">
+    <label class="form-label text-muted" style="font-size:.8rem">Kommentar / Datenherkunft (optional, max. 200 Zeichen)</label>
+    <textarea class="form-control form-control-sm" name="comment_a" maxlength="200" rows="2"
+              placeholder="z. B. Quelle: SAP-Auswertung Q1 2024, Rücksprache Teamleiter Einkauf …">{{ form.get('comment_a','') }}</textarea>
+  </div>
+
+  </div>{# /cat-a-body #}
+</div>
+
+{# ══════════════════════════════════════════════════════════════════════════════
+   Kategorie B – Prozesskosten
+   ══════════════════════════════════════════════════════════════════════════════ #}
+<div class="cat-card cat-b mb-3">
+  <div class="card-head collapse-head" data-target="cat-b-body" style="cursor:pointer" title="Klicken zum Ein-/Ausklappen">
+    <span>{{ UI.sec_b_title }} <button type="button" class="cat-info-icon" onclick="event.stopPropagation();showInfoModal('B – Prozesskosten','Eppler &amp; Helfert (2004)',`
+<div class='formula-block'>
+  <div class='formula-expr'>Durchläufe<span class='f-unit'>/Jahr</span> &times; Fehlerquote &times; <span class='f-frac'><span>Mehraufwand<span class='f-unit'> (min)</span></span><span>60</span></span> &times; Stundensatz</div>
+</div>`)">ⓘ</button></span>
+    <span class="text-muted fw-normal" style="font-size:.8rem">{{ UI.sec_b_desc }}</span>
+    <span class="collapse-icon ms-auto">▲</span>
+  </div>
+  <div id="cat-b-body">
+  <div class="cost-row">
+    <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+      <div class="hint mb-0 bm-hint" id="proc-formula-hint" style="display:none"></div>
+      <div class="proc-mode-toggle" id="proc-mode-toggle" title="Eingabemodus wechseln">
+        <span class="proc-mode-opt active" data-mode="rate">Durchl. × Fehlerquote</span>
+        <span class="proc-mode-opt" data-mode="absolute">Absolute Fehler/Jahr</span>
+      </div>
+    </div>
+    <input type="hidden" name="process_mode" id="process_mode_input" value="rate">
+
+    <div class="row g-1 mb-1 fw-semibold" id="proc-header" style="font-size:.78rem; color:#555">
+      <div class="col">Prozess</div>
+      <div class="col proc-col-rate">Durchl./Jahr</div>
+      <div class="col proc-col-rate">Fehlerquote (0–1)</div>
+      <div class="col proc-col-abs" style="display:none">Fehler/Jahr</div>
+      <div class="col">Mehraufw. (min)</div>
+      <div class="col">Stundensatz (€)</div>
+      <div class="col-1"></div>
+    </div>
+
+    <div id="rows-b">
+      {% if form.get("process_name_0") is not none %}
+        {% for i in range(20) %}
+          {% if form.get("process_name_" ~ i) is not none %}
+          <div class="dynamic-row row g-1 mb-1 align-items-center">
+            <div class="col"><input type="text" class="form-control form-control-sm" name="process_name_{{ i }}" value="{{ form.get('process_name_' ~ i, '') }}" placeholder="Prozess"></div>
+            <div class="col proc-col-rate"><input type="number" class="form-control form-control-sm" name="process_runs_{{ i }}" value="{{ form.get('process_runs_' ~ i, '') }}" placeholder="{{ bm['process']['_defaults']['runs_per_year'] }}" min="0" step="1"></div>
+            <div class="col proc-col-rate"><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="process_error_rate_{{ i }}" value="{{ form.get('process_error_rate_' ~ i, '') }}" placeholder="{{ bm['process']['_defaults']['error_rate'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div></div>
+            <div class="col proc-col-abs" style="display:none"><input type="number" class="form-control form-control-sm" name="process_errors_abs_{{ i }}" value="{{ form.get('process_errors_abs_' ~ i, '') }}" placeholder="z. B. 50" min="0" step="1"></div>
+            <div class="col"><input type="number" class="form-control form-control-sm" name="process_extra_hours_{{ i }}" value="{{ form.get('process_extra_hours_' ~ i, '') }}" placeholder="{{ bm['process']['_defaults']['extra_hours_per_error'] }}" min="0" step="0.1"></div>
+            <div class="col"><input type="number" class="form-control form-control-sm rate-input eur-input" name="process_hourly_rate_{{ i }}" value="{{ form.get('process_hourly_rate_' ~ i, '') }}" placeholder="{{ bm['process']['_defaults']['hourly_rate_eur'] }}" min="0" step="0.01"></div>
+            <div class="col-1"><button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button></div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% set b_defaults = ["Stammdatenanlage", "Auftragsbearbeitung", "Rechnungsfreigabe", "Wareneingang / Lieferung"] %}
+        {% for i in range(b_defaults|length) %}
+          {% set pname = b_defaults[i] %}
+          {% set ph = bm["process"][pname] if pname in bm["process"] else bm["process"]["_defaults"] %}
+          <div class="dynamic-row row g-1 mb-1 align-items-center">
+            <div class="col"><input type="text" class="form-control form-control-sm" name="process_name_{{ i }}" value="{{ pname }}" placeholder="Prozess"></div>
+            <div class="col proc-col-rate"><input type="number" class="form-control form-control-sm" name="process_runs_{{ i }}" value="" placeholder="{{ ph['runs_per_year'] }}" min="0" step="1"></div>
+            <div class="col proc-col-rate"><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="process_error_rate_{{ i }}" value="" placeholder="{{ ph['error_rate'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div></div>
+            <div class="col proc-col-abs" style="display:none"><input type="number" class="form-control form-control-sm" name="process_errors_abs_{{ i }}" value="" placeholder="z. B. 50" min="0" step="1"></div>
+            <div class="col"><input type="number" class="form-control form-control-sm" name="process_extra_hours_{{ i }}" value="" placeholder="{{ ph['extra_hours_per_error'] }}" min="0" step="0.1"></div>
+            <div class="col"><input type="number" class="form-control form-control-sm rate-input eur-input" name="process_hourly_rate_{{ i }}" value="" placeholder="{{ ph['hourly_rate_eur'] }}" min="0" step="0.01"></div>
+            <div class="col-1"><button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button></div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-warning mt-1" onclick="addRow('b')">{{ UI.btn_add_row }}</button>
+  </div>
+
+  {# Kommentarfeld Kategorie B #}
+  <div class="cost-row pt-2 pb-1">
+    <label class="form-label text-muted" style="font-size:.8rem">Kommentar / Datenherkunft (optional, max. 200 Zeichen)</label>
+    <textarea class="form-control form-control-sm" name="comment_b" maxlength="200" rows="2"
+              placeholder="z. B. Prozessdaten aus Prozessaufnahme 2024, Zeitschätzung durch Prozessverantwortliche …">{{ form.get('comment_b','') }}</textarea>
+  </div>
+
+  </div>{# /cat-b-body #}
+</div>
+
+{# ══════════════════════════════════════════════════════════════════════════════
+   Kategorie C – Systemkosten
+   ══════════════════════════════════════════════════════════════════════════════ #}
+<div class="cat-card cat-c mb-3">
+  <div class="card-head collapse-head" data-target="cat-c-body" style="cursor:pointer" title="Klicken zum Ein-/Ausklappen">
+    <span>{{ UI.sec_c_title }} <button type="button" class="cat-info-icon" onclick="event.stopPropagation();showInfoModal('C – Systemkosten','Redman (1998)',`
+<div class='formula-block'>
+  <div class='formula-expr'>Betriebskosten<span class='f-unit'>/Jahr</span> &times; Datenabhängigkeit &times; <span class='f-paren'><span>1 &minus; <span class='f-frac'><span>DQ-Rate</span><span>100</span></span></span></span></div>
+</div>`)">ⓘ</button></span>
+    <span class="text-muted fw-normal" style="font-size:.8rem">{{ UI.sec_c_desc }}</span>
+    <span class="collapse-icon ms-auto">▲</span>
+  </div>
+  <div id="cat-c-body">
+  <div class="cost-row">
+
+    <div id="rows-c">
+      {% if form.get("system_name_0") is not none %}
+        {% for i in range(20) %}
+          {% if form.get("system_name_" ~ i) is not none %}
+          <div class="dynamic-row system-row mb-2">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">System</label>
+                <input type="text" class="form-control form-control-sm" name="system_name_{{ i }}" value="{{ form.get('system_name_' ~ i, '') }}" placeholder="Systemname">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Betriebskosten (EUR/J)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="system_opex_{{ i }}" value="{{ form.get('system_opex_' ~ i, '') }}" placeholder="{{ bm['system']['_defaults']['annual_opex_eur'] }}" min="0">
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">
+                  Datenabhäng. (%)
+                  <span class="text-muted" style="cursor:help" title="Anteil des Systemnutzens, der von korrekten Stammdaten abhängt.&#10;Richtwerte:&#10;• ERP-System: ~70 %&#10;• CRM-System: ~50 %&#10;• BI/Reporting-Tool: ~80 %&#10;• MDM-System: ~90 %&#10;• Operative Systeme (z. B. WMS): ~40 %">ⓘ</span>
+                </label>
+                <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="system_dep_{{ i }}" value="{{ form.get('system_dep_' ~ i, '') }}" placeholder="{{ bm['system']['_defaults']['data_dependency'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">Rate fehlerhafter Daten</label>
+                <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="system_dq_{{ i }}" value="{{ form.get('system_dq_' ~ i, '') }}" placeholder="{{ bm['system']['_defaults']['dq_rate_pct'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+              </div>
+              <div class="col-sm-2">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕ Entfernen</button>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% set c_defaults = ["SAP MM", "ERP-Module", "BI-Tool", "MDM-System"] %}
+        {% for i in range(c_defaults|length) %}
+          {% set sname = c_defaults[i] %}
+          {% set sh = bm["system"][sname] if sname in bm["system"] else bm["system"]["_defaults"] %}
+          <div class="dynamic-row system-row mb-2">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">System</label>
+                <input type="text" class="form-control form-control-sm" name="system_name_{{ i }}" value="{{ sname }}" placeholder="Systemname">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Betriebskosten (EUR/J)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="system_opex_{{ i }}" value="" placeholder="{{ sh['annual_opex_eur'] }}" min="0">
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">
+                  Datenabhäng. (%)
+                  <span class="text-muted" style="cursor:help" title="Anteil des Systemnutzens, der von korrekten Stammdaten abhängt.&#10;Richtwerte:&#10;• ERP-System: ~70 %&#10;• CRM-System: ~50 %&#10;• BI/Reporting-Tool: ~80 %&#10;• MDM-System: ~90 %&#10;• Operative Systeme (z. B. WMS): ~40 %">ⓘ</span>
+                </label>
+                <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="system_dep_{{ i }}" value="" placeholder="{{ sh['data_dependency'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">Rate fehlerhafter Daten</label>
+                <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="system_dq_{{ i }}" value="" placeholder="{{ sh['dq_rate_pct'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+              </div>
+              <div class="col-sm-2">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕ Entfernen</button>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary mt-1" onclick="addRow('c')">{{ UI.btn_add_row }}</button>
+  </div>
+
+  {# Kommentarfeld Kategorie C #}
+  <div class="cost-row pt-2 pb-1">
+    <label class="form-label text-muted" style="font-size:.8rem">Kommentar / Datenherkunft (optional, max. 200 Zeichen)</label>
+    <textarea class="form-control form-control-sm" name="comment_c" maxlength="200" rows="2"
+              placeholder="z. B. Betriebskosten aus IT-Kostenrechnung 2024, Datenabhängigkeit geschätzt …">{{ form.get('comment_c','') }}</textarea>
+  </div>
+
+  </div>{# /cat-c-body #}
+</div>
+
+{# ══════════════════════════════════════════════════════════════════════════════
+   Kategorie D – Risikokosten
+   ══════════════════════════════════════════════════════════════════════════════ #}
+<div class="cat-card cat-d mb-3">
+  <div class="card-head collapse-head" data-target="cat-d-body" style="cursor:pointer" title="Klicken zum Ein-/Ausklappen">
+    <span>{{ UI.sec_d_title }} <button type="button" class="cat-info-icon" onclick="event.stopPropagation();showInfoModal('D – Risikokosten','Borek et al. (2014)',`
+<div class='formula-block'>
+  <div class='formula-expr'>Max. Schadenshöhe &times; Eintrittswahrscheinlichkeit<span class='f-unit'>/Jahr</span></div>
+</div>`)">ⓘ</button></span>
+    <span class="text-muted fw-normal" style="font-size:.8rem">{{ UI.sec_d_desc }}</span>
+    <span class="collapse-icon ms-auto">▲</span>
+  </div>
+  <div id="cat-d-body">
+  <div class="cost-row">
+
+    <div id="rows-d">
+      {% if form.get("risk_name_0") is not none %}
+        {% for i in range(20) %}
+          {% if form.get("risk_name_" ~ i) is not none %}
+          <div class="dynamic-row mb-2 p-2 border rounded" style="background:#fff8f8">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-4">
+                <label class="form-label mb-1" style="font-size:.8rem">Risiko</label>
+                <input type="text" class="form-control form-control-sm" name="risk_name_{{ i }}" value="{{ form.get('risk_name_' ~ i, '') }}" placeholder="Risikobezeichnung">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Max. Schaden (EUR)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="risk_damage_{{ i }}" value="{{ form.get('risk_damage_' ~ i, '') }}" placeholder="{{ bm['risk']['_defaults']['max_damage_eur'] }}" min="0">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Wahrschl./Jahr</label>
+                <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm risk-prob-field pct-input" name="risk_prob_{{ i }}" value="{{ form.get('risk_prob_' ~ i, '') }}" placeholder="{{ bm['risk']['_defaults']['probability_per_year'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+              </div>
+              <div class="col-sm-1">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+              </div>
+            </div>
+            <div class="prob-calc mt-2 p-2 rounded d-flex align-items-center gap-2 flex-wrap" style="background:#f5e6e6; font-size:.78rem">
+              <span class="text-muted fw-semibold">Umrechnung:</span>
+              <input type="number" class="form-control form-control-sm prob-n" placeholder="Vorfälle" min="1" step="1" style="max-width:80px">
+              <span class="text-muted">× in</span>
+              <input type="number" class="form-control form-control-sm prob-y" placeholder="Jahren" min="1" step="1" style="max-width:80px">
+              <span class="text-muted">Jahren →</span>
+              <span class="prob-result text-muted fst-italic">–</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary prob-apply" style="font-size:.75rem" disabled>↑ Übernehmen</button>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% set d_defaults = ["DSGVO-Verstoß", "Systemausfall durch fehlerhafte Daten", "Auditfinding / Compliance-Verstoß"] %}
+        {% for i in range(d_defaults|length) %}
+          {% set rname = d_defaults[i] %}
+          {% set rh = bm["risk"][rname] if rname in bm["risk"] else bm["risk"]["_defaults"] %}
+          <div class="dynamic-row mb-2 p-2 border rounded" style="background:#fff8f8">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-4">
+                <label class="form-label mb-1" style="font-size:.8rem">Risiko</label>
+                <input type="text" class="form-control form-control-sm" name="risk_name_{{ i }}" value="{{ rname }}" placeholder="Risikobezeichnung">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Max. Schaden (EUR)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="risk_damage_{{ i }}" value="" placeholder="{{ rh['max_damage_eur'] }}" min="0">
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">Wahrschl./Jahr</label>
+                <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm risk-prob-field pct-input" name="risk_prob_{{ i }}" value="" placeholder="{{ rh['probability_per_year'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+              </div>
+              <div class="col-sm-1">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+              </div>
+            </div>
+            <div class="prob-calc mt-2 p-2 rounded d-flex align-items-center gap-2 flex-wrap" style="background:#f5e6e6; font-size:.78rem">
+              <span class="text-muted fw-semibold">Umrechnung:</span>
+              <input type="number" class="form-control form-control-sm prob-n" placeholder="Vorfälle" min="1" step="1" style="max-width:80px">
+              <span class="text-muted">× in</span>
+              <input type="number" class="form-control form-control-sm prob-y" placeholder="Jahren" min="1" step="1" style="max-width:80px">
+              <span class="text-muted">Jahren →</span>
+              <span class="prob-result text-muted fst-italic">–</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary prob-apply" style="font-size:.75rem" disabled>↑ Übernehmen</button>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-danger mt-1" onclick="addRow('d')">{{ UI.btn_add_row }}</button>
+  </div>
+
+  {# Kommentarfeld Kategorie D #}
+  <div class="cost-row pt-2 pb-1">
+    <label class="form-label text-muted" style="font-size:.8rem">Kommentar / Datenherkunft (optional, max. 200 Zeichen)</label>
+    <textarea class="form-control form-control-sm" name="comment_d" maxlength="200" rows="2"
+              placeholder="z. B. Wahrscheinlichkeit aus historischen Vorfällen 2020–2024, Schadenssumme aus Versicherungsunterlagen …">{{ form.get('comment_d','') }}</textarea>
+  </div>
+
+  </div>{# /cat-d-body #}
+</div>
+
+{# ══════════════════════════════════════════════════════════════════════════════
+   Investitionsszenarien
+   ══════════════════════════════════════════════════════════════════════════════ #}
+<div class="cat-card mb-3" style="border-color:#388e3c">
+  <div class="card-head collapse-head" data-target="cat-inv-body" style="cursor:pointer; color:#2e7d32" title="Klicken zum Ein-/Ausklappen">
+    <span>{{ UI.sec_inv_title }} <button type="button" class="cat-info-icon" style="color:#2e7d32" onclick="event.stopPropagation();showInfoModal('Investition &amp; ROI','Zoder (2015)',`
+<div class='formula-block'>
+  <div class='formula-label'>2-Jahres-ROI</div>
+  <div class='formula-expr'><span class='f-frac f-frac-lg'><span>Einsparung &times; 2 &minus; Invest &minus; OpEx &times; 2</span><span>Invest + OpEx &times; 2</span></span> &times; 100</div>
+  <div class='formula-label mt-3'>Break-Even</div>
+  <div class='formula-expr'><span class='f-frac'><span>Invest</span><span><span class='f-frac'><span>Einsparung<span class='f-unit'>/Jahr</span> &minus; OpEx<span class='f-unit'>/Jahr</span></span><span>12</span></span></span></span></div>
+</div>`)">ⓘ</button></span>
+    <span class="text-muted fw-normal" style="font-size:.8rem">{{ UI.sec_inv_desc }}</span>
+    <span class="collapse-icon ms-auto">▲</span>
+  </div>
+  <div id="cat-inv-body">
+  <div class="cost-row">
+
+    <div id="rows-inv">
+      {% if form.get("scen_name_0") is not none %}
+        {% for i in range(20) %}
+          {% if form.get("scen_name_" ~ i) is not none %}
+          <div class="dynamic-row scen-row mb-2">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Szenario</label>
+                <input type="text" class="form-control form-control-sm" name="scen_name_{{ i }}" value="{{ form.get('scen_name_' ~ i, '') }}" placeholder="Bezeichnung">
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">Qualitätsziel (%)</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" class="form-control" name="scen_target_{{ i }}" value="{{ form.get('scen_target_' ~ i, '') }}" placeholder="80" min="0" max="100" step="1">
+                  <span class="input-group-text">%</span>
+                </div>
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Einmalinvestition (EUR)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="scen_invest_{{ i }}" value="{{ form.get('scen_invest_' ~ i, '') }}" placeholder="0" min="0" step="1">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Jährl. OpEx (EUR)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="scen_opex_{{ i }}" value="{{ form.get('scen_opex_' ~ i, '') }}" placeholder="0" min="0" step="1">
+              </div>
+              <div class="col-sm-1">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% set inv_defaults = [("Basisbereinigung",40),("Zielbereinigung",80),("Vollbereinigung",100)] %}
+        {% for i in range(inv_defaults|length) %}
+          {% set sname = inv_defaults[i][0] %}
+          {% set starget = inv_defaults[i][1] %}
+          {% set sh = bm["investment"][sname] if sname in bm["investment"] else {} %}
+          <div class="dynamic-row scen-row mb-2">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Szenario</label>
+                <input type="text" class="form-control form-control-sm" name="scen_name_{{ i }}" value="{{ sname }}" placeholder="Bezeichnung">
+              </div>
+              <div class="col-sm-2">
+                <label class="form-label mb-1" style="font-size:.8rem">Qualitätsziel (%)</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" class="form-control" name="scen_target_{{ i }}" value="{{ starget }}" placeholder="80" min="0" max="100" step="1">
+                  <span class="input-group-text">%</span>
+                </div>
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Einmalinvestition (EUR)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="scen_invest_{{ i }}" value="" placeholder="{{ sh['investment_eur'] if sh else 0 }}" min="0" step="1">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label mb-1" style="font-size:.8rem">Jährl. OpEx (EUR)</label>
+                <input type="number" class="form-control form-control-sm eur-input" name="scen_opex_{{ i }}" value="" placeholder="{{ sh['annual_opex_eur'] if sh else 0 }}" min="0" step="1">
+              </div>
+              <div class="col-sm-1">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-success mt-1" onclick="addRow('inv')">{{ UI.btn_add_row }}</button>
+  </div>
+  </div>{# /cat-inv-body #}
+</div>
+
+{# ── Sticky action bar ─────────────────────────────────────────────────────── #}
+<div class="action-bar">
+  <button type="submit" class="btn-calc">{{ UI.btn_calculate }}</button>
+  <span class="text-muted" style="font-size:.82rem">
+    Nicht alle Kategorien müssen befüllt sein – leere Felder zählen als 0.
+    Grau hinterlegte Richtwerte fließen nur ein, wenn kein eigener Wert eingetragen wird.
+  </span>
+</div>
+
+</form>
+</div>
+
+{# ── Row-Templates für JavaScript addRow() ─────────────────────────────────── #}
+<template id="tpl-other">
+  <div class="dynamic-row row g-2 mb-2 align-items-center">
+    <div class="col-sm-6">
+      <input type="text" class="form-control form-control-sm" name="other_label___IDX__" placeholder="Bezeichnung">
+    </div>
+    <div class="col-sm-5">
+      <div class="input-group input-group-sm">
+        <input type="number" class="form-control eur-input" name="other_amount___IDX__" placeholder="0" min="0" step="0.01">
+        <span class="input-group-text">EUR/J</span>
+      </div>
+    </div>
+    <div class="col-sm-1">
+      <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-b">
+  <div class="dynamic-row row g-1 mb-1 align-items-center">
+    <div class="col"><input type="text" class="form-control form-control-sm" name="process_name___IDX__" placeholder="Prozess"></div>
+    <div class="col proc-col-rate"><input type="number" class="form-control form-control-sm" name="process_runs___IDX__" placeholder="{{ bm['process']['_defaults']['runs_per_year'] }}" min="0" step="1"></div>
+    <div class="col proc-col-rate"><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="process_error_rate___IDX__" placeholder="{{ bm['process']['_defaults']['error_rate'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div></div>
+    <div class="col proc-col-abs" style="display:none"><input type="number" class="form-control form-control-sm" name="process_errors_abs___IDX__" placeholder="z. B. 50" min="0" step="1"></div>
+    <div class="col"><input type="number" class="form-control form-control-sm" name="process_extra_hours___IDX__" placeholder="{{ bm['process']['_defaults']['extra_hours_per_error'] }}" min="0" step="0.1"></div>
+    <div class="col"><input type="number" class="form-control form-control-sm rate-input eur-input" name="process_hourly_rate___IDX__" placeholder="{{ bm['process']['_defaults']['hourly_rate_eur'] }}" min="0" step="0.01"></div>
+    <div class="col-1"><button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button></div>
+  </div>
+</template>
+
+<template id="tpl-c">
+  <div class="dynamic-row system-row mb-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">System</label>
+        <input type="text" class="form-control form-control-sm" name="system_name___IDX__" placeholder="Systemname">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">Betriebskosten (EUR/J)</label>
+        <input type="number" class="form-control form-control-sm eur-input" name="system_opex___IDX__" placeholder="{{ bm['system']['_defaults']['annual_opex_eur'] }}" min="0">
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label mb-1" style="font-size:.8rem">Datenabhäng. (%) <span class="text-muted" style="cursor:help" title="Anteil des Systemnutzens, der von korrekten Stammdaten abhängt.&#10;Richtwerte:&#10;• ERP-System: ~70 %&#10;• CRM-System: ~50 %&#10;• BI/Reporting-Tool: ~80 %&#10;• MDM-System: ~90 %&#10;• Operative Systeme (z. B. WMS): ~40 %">ⓘ</span></label>
+        <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="system_dep___IDX__" placeholder="{{ bm['system']['_defaults']['data_dependency'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label mb-1" style="font-size:.8rem">Rate fehlerhafter Daten</label>
+        <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm pct-input" name="system_dq___IDX__" placeholder="{{ bm['system']['_defaults']['dq_rate_pct'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+      </div>
+      <div class="col-sm-2">
+        <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕ Entfernen</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-d">
+  <div class="dynamic-row mb-2 p-2 border rounded" style="background:#fff8f8">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label mb-1" style="font-size:.8rem">Risiko</label>
+        <input type="text" class="form-control form-control-sm" name="risk_name___IDX__" placeholder="Risikobezeichnung">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">Max. Schaden (EUR)</label>
+        <input type="number" class="form-control form-control-sm eur-input" name="risk_damage___IDX__" placeholder="{{ bm['risk']['_defaults']['max_damage_eur'] }}" min="0">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">Wahrschl./Jahr</label>
+        <div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm risk-prob-field pct-input" name="risk_prob___IDX__" placeholder="{{ bm['risk']['_defaults']['probability_per_year'] }}" min="0" max="100" step="0.1"><span class="input-group-text">%</span></div>
+      </div>
+      <div class="col-sm-1">
+        <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+      </div>
+    </div>
+    <div class="prob-calc mt-2 p-2 rounded d-flex align-items-center gap-2 flex-wrap" style="background:#f5e6e6; font-size:.78rem">
+      <span class="text-muted fw-semibold">Umrechnung:</span>
+      <input type="number" class="form-control form-control-sm prob-n" placeholder="Vorfälle" min="1" step="1" style="max-width:80px">
+      <span class="text-muted">× in</span>
+      <input type="number" class="form-control form-control-sm prob-y" placeholder="Jahren" min="1" step="1" style="max-width:80px">
+      <span class="text-muted">Jahren →</span>
+      <span class="prob-result text-muted fst-italic">–</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary prob-apply" style="font-size:.75rem" disabled>↑ Übernehmen</button>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-inv">
+  <div class="dynamic-row scen-row mb-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">Szenario</label>
+        <input type="text" class="form-control form-control-sm" name="scen_name___IDX__" placeholder="Bezeichnung">
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label mb-1" style="font-size:.8rem">Qualitätsziel (%)</label>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control" name="scen_target___IDX__" placeholder="80" min="0" max="100" step="1">
+          <span class="input-group-text">%</span>
+        </div>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">Einmalinvestition (EUR)</label>
+        <input type="number" class="form-control form-control-sm eur-input" name="scen_invest___IDX__" placeholder="0" min="0" step="1">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label mb-1" style="font-size:.8rem">Jährl. OpEx (EUR)</label>
+        <input type="number" class="form-control form-control-sm eur-input" name="scen_opex___IDX__" placeholder="0" min="0" step="1">
+      </div>
+      <div class="col-sm-1">
+        <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeRow(this)">✕</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Row counters ───────────────────────────────────────────────────────────
+const _rowCounters = {};
+
+function _initCounters() {
+  ['other','b','c','d','inv'].forEach(function(cat) {
+    var el = document.getElementById('rows-' + cat);
+    _rowCounters[cat] = el ? el.querySelectorAll('.dynamic-row').length : 0;
+  });
+}
+
+function addRow(cat) {
+  var tpl = document.getElementById('tpl-' + cat);
+  var container = document.getElementById('rows-' + cat);
+  if (!tpl || !container) return;
+  var idx = _rowCounters[cat]++;
+  var html = tpl.innerHTML.replace(/__IDX__/g, String(idx));
+  var wrapper = document.createElement('div');
+  wrapper.innerHTML = html;
+  var newRow = wrapper.firstElementChild;
+  container.appendChild(newRow);
+  // Init German number format for any new eur-input fields
+  newRow.querySelectorAll('input.eur-input').forEach(function(input) {
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.addEventListener('blur', function() {
+      var val = _parseDE(input.value);
+      if (!isNaN(val) && val >= 0) {
+        input.dataset.rawValue = String(val);
+        input.value = _formatDE(val);
+      }
+    });
+    input.addEventListener('focus', function() {
+      if (input.dataset.rawValue !== undefined) {
+        input.value = input.dataset.rawValue;
+      }
+    });
+  });
+}
+
+function removeRow(btn) {
+  btn.closest('.dynamic-row').remove();
+}
+
+// ── Kategorie Collapse ─────────────────────────────────────────────────────
+function _initCollapse() {
+  document.querySelectorAll('.collapse-head').forEach(function(head) {
+    head.addEventListener('click', function() {
+      var targetId = head.getAttribute('data-target');
+      var body = document.getElementById(targetId);
+      var icon = head.querySelector('.collapse-icon');
+      if (!body) return;
+      var isOpen = body.style.display !== 'none';
+      body.style.display = isOpen ? 'none' : '';
+      if (icon) icon.textContent = isOpen ? '▼' : '▲';
+    });
+  });
+}
+
+// ── Richtwerte Toggle ──────────────────────────────────────────────────────
+var _bmVisible = true;
+
+function toggleBenchmarks() {
+  _bmVisible = !_bmVisible;
+  var btn = document.getElementById('bm-toggle-btn');
+
+  // Toggle placeholder visibility via CSS custom property approach:
+  // We show/hide the .bm-hint elements (formula hints)
+  document.querySelectorAll('.bm-hint').forEach(function(el) {
+    el.style.display = _bmVisible ? '' : 'none';
+  });
+
+  // Toggle placeholder text on all inputs with benchmark placeholders
+  // We use a data attribute to store the original placeholder
+  document.querySelectorAll('input[placeholder]').forEach(function(inp) {
+    if (_bmVisible) {
+      if (inp.dataset.bmPlaceholder) {
+        inp.placeholder = inp.dataset.bmPlaceholder;
+        delete inp.dataset.bmPlaceholder;
+      }
+    } else {
+      if (!inp.dataset.bmPlaceholder && inp.placeholder && inp.placeholder !== '' && inp.placeholder !== '0' && inp.placeholder !== '80' && inp.placeholder !== 'Bezeichnung' && inp.placeholder !== 'Prozess' && inp.placeholder !== 'Systemname' && inp.placeholder !== 'Risikobezeichnung') {
+        inp.dataset.bmPlaceholder = inp.placeholder;
+        inp.placeholder = '';
+      }
+    }
+  });
+
+  if (btn) btn.textContent = _bmVisible ? 'Richtwerte ausblenden' : 'Richtwerte anzeigen';
+}
+
+// ── Stunden / Minuten Toggle ───────────────────────────────────────────────
+// Tracks whether each group is in 'min' or 'h' mode. Default: 'min'.
+var _timeMode = {};
+
+function _initTimeToggles() {
+  document.querySelectorAll('.time-toggle').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var group = btn.getAttribute('data-group');
+      _toggleTimeUnit(group, btn);
+    });
+  });
+}
+
+function _toggleTimeUnit(group, btn) {
+  var mode = _timeMode[group] || 'min';
+  var input = document.querySelector('.time-input-' + group);
+  var label = document.querySelector('.time-label-' + group);
+  var unit  = document.querySelector('.time-unit-' + group);
+  if (!input) return;
+
+  var val = parseFloat(input.value);
+  // Find the toggle widget for this group to update active label
+  var widget = document.querySelector('.time-unit-toggle[data-group="' + group + '"]');
+  var opts = widget ? widget.querySelectorAll('.tut-opt') : [];
+
+  if (mode === 'min') {
+    _timeMode[group] = 'h';
+    if (!isNaN(val) && val > 0) input.value = Math.round(val / 60 * 100) / 100;
+    if (input.placeholder) {
+      var ph = parseFloat(input.placeholder);
+      if (!isNaN(ph)) input.placeholder = Math.round(ph / 60 * 100) / 100;
+    }
+    input.step = '0.01';
+    if (unit) unit.textContent = 'h';
+    if (label) label.textContent = label.textContent.trim().replace('Minuten', 'Stunden');
+    if (btn) btn.classList.add('tut-on');
+    if (opts.length === 2) { opts[0].classList.remove('tut-active'); opts[1].classList.add('tut-active'); }
+  } else {
+    _timeMode[group] = 'min';
+    if (!isNaN(val) && val > 0) input.value = Math.round(val * 60);
+    if (input.placeholder) {
+      var ph2 = parseFloat(input.placeholder);
+      if (!isNaN(ph2)) input.placeholder = Math.round(ph2 * 60);
+    }
+    input.step = '1';
+    if (unit) unit.textContent = 'min';
+    if (label) label.textContent = label.textContent.trim().replace('Stunden', 'Minuten');
+    if (btn) btn.classList.remove('tut-on');
+    if (opts.length === 2) { opts[0].classList.add('tut-active'); opts[1].classList.remove('tut-active'); }
+  }
+}
+
+// Before submit: reindex all dynamic rows so indices are gap-free (0,1,2,...)
+// This fixes the issue where deleting a row creates gaps that stop the server parser.
+document.addEventListener('submit', function(e) {
+  if (e.target.id !== 'roi-form') return;
+
+  // Map category → name-prefix of the inputs that carry the index
+  var catPrefixes = {
+    'b':   ['process_name_', 'process_runs_', 'process_error_rate_', 'process_errors_abs_', 'process_extra_hours_', 'process_hourly_rate_'],
+    'c':   ['system_name_', 'system_opex_', 'system_dep_', 'system_dq_'],
+    'd':   ['risk_name_', 'risk_damage_', 'risk_prob_', 'risk_note_'],
+    'inv': ['scen_name_', 'scen_target_', 'scen_invest_', 'scen_opex_'],
+    'other': ['other_label_', 'other_amount_'],
+  };
+
+  Object.keys(catPrefixes).forEach(function(cat) {
+    var container = document.getElementById('rows-' + cat);
+    if (!container) return;
+    var rows = container.querySelectorAll('.dynamic-row');
+    rows.forEach(function(row, newIdx) {
+      catPrefixes[cat].forEach(function(prefix) {
+        // Find by name starting with prefix + any digits
+        var re = new RegExp('^' + prefix.replace('_', '\\_') + '\\d+$');
+        row.querySelectorAll('[name]').forEach(function(input) {
+          if (re.test(input.name)) {
+            input.name = prefix + newIdx;
+          }
+        });
+      });
+    });
+  });
+}, true);
+
+// Before submit: convert any hour-mode fields back to minutes for server
+document.addEventListener('submit', function(e) {
+  if (e.target.id !== 'roi-form') return;
+  ['err','cor','tkt'].forEach(function(group) {
+    if ((_timeMode[group] || 'min') === 'h') {
+      var input = document.querySelector('.time-input-' + group);
+      if (input && input.value) {
+        input.value = Math.round(parseFloat(input.value) * 60 * 100) / 100;
+      }
+    }
+  });
+});
+
+// ── Jahresgehalt → Stundensatz ─────────────────────────────────────────────
+function _initSalaryCalc() {
+  document.querySelectorAll('.salary-calc').forEach(function(calc) {
+    var salaryInput = calc.querySelector('.salary-input');
+    var btn = calc.querySelector('.salary-btn');
+    // Find sibling rate-input (parent cost-row's rate field)
+    var rateInput = calc.closest('.col-sm-4').querySelector('.rate-input');
+    if (!salaryInput || !btn || !rateInput) return;
+    btn.addEventListener('click', function() {
+      var salary = parseFloat(salaryInput.value);
+      if (isNaN(salary) || salary <= 0) return;
+      var rate = Math.round(salary / 220 / 8 * 100) / 100;
+      rateInput.value = rate;
+      btn.textContent = '✓ ' + rate.toFixed(2) + ' EUR/h';
+      setTimeout(function() { btn.textContent = '→ Stundensatz'; }, 2000);
+    });
+  });
+}
+
+// ── Wahrscheinlichkeits-Umrechner ──────────────────────────────────────────
+function _initProbCalc(row) {
+  var nInput   = row.querySelector('.prob-n');
+  var yInput   = row.querySelector('.prob-y');
+  var result   = row.querySelector('.prob-result');
+  var applyBtn = row.querySelector('.prob-apply');
+  var probField = row.querySelector('.risk-prob-field');
+
+  function recalc() {
+    var n = parseFloat(nInput.value);
+    var y = parseFloat(yInput.value);
+    if (n > 0 && y > 0) {
+      var p = Math.min(n / y, 1) * 100;
+      var rounded = Math.round(p * 10) / 10;
+      result.textContent = rounded.toFixed(1) + ' %';
+      result.classList.remove('text-muted', 'fst-italic');
+      result.classList.add('fw-bold', 'text-danger');
+      applyBtn.disabled = false;
+      applyBtn._prob = rounded;
+    } else {
+      result.textContent = '–';
+      result.classList.add('text-muted', 'fst-italic');
+      result.classList.remove('fw-bold', 'text-danger');
+      applyBtn.disabled = true;
+    }
+  }
+
+  nInput.addEventListener('input', recalc);
+  yInput.addEventListener('input', recalc);
+  applyBtn.addEventListener('click', function() {
+    if (applyBtn._prob !== undefined) {
+      probField.value = applyBtn._prob;
+      applyBtn.textContent = '✓ Übernommen';
+      applyBtn.classList.replace('btn-outline-secondary', 'btn-outline-success');
+      setTimeout(function() {
+        applyBtn.textContent = '↑ Übernehmen';
+        applyBtn.classList.replace('btn-outline-success', 'btn-outline-secondary');
+      }, 1500);
+    }
+  });
+}
+
+function _initAllProbCalcs() {
+  document.querySelectorAll('.prob-calc').forEach(function(calc) {
+    _initProbCalc(calc.closest('.dynamic-row'));
+  });
+}
+
+// Patch addRow to also init prob-calc for new D-rows
+var _origAddRow = addRow;
+addRow = function(cat) {
+  _origAddRow(cat);
+  if (cat === 'd') {
+    var container = document.getElementById('rows-d');
+    var last = container.querySelector('.dynamic-row:last-child');
+    if (last) _initProbCalc(last);
+  }
+};
+
+// ── Prozesskosten Modus-Toggle ─────────────────────────────────────────────
+var _procMode = 'rate';
+
+function _applyProcMode(mode) {
+  _procMode = mode;
+  document.getElementById('process_mode_input').value = mode;
+
+  var rateCols = document.querySelectorAll('.proc-col-rate');
+  var absCols  = document.querySelectorAll('.proc-col-abs');
+  var hint     = document.getElementById('proc-formula-hint');
+
+  rateCols.forEach(function(el) { el.style.display = mode === 'rate' ? '' : 'none'; });
+  absCols.forEach(function(el)  { el.style.display = mode === 'absolute' ? '' : 'none'; });
+
+  document.querySelectorAll('.proc-mode-opt').forEach(function(opt) {
+    opt.classList.toggle('active', opt.dataset.mode === mode);
+  });
+
+  if (hint) {
+    hint.textContent = mode === 'rate'
+      ? 'Formel: Durchläufe/Jahr × Fehlerquote × (Mehraufwand/Fehler (min) / 60) × Stundensatz – Eppler & Helfert (2004)'
+      : 'Formel: Fehler/Jahr × (Mehraufwand/Fehler (min) / 60) × Stundensatz – Eppler & Helfert (2004)';
+  }
+}
+
+function _initProcToggle() {
+  document.querySelectorAll('.proc-mode-opt').forEach(function(opt) {
+    opt.addEventListener('click', function() { _applyProcMode(opt.dataset.mode); });
+  });
+}
+
+// ── Deutsches Zahlenformat für EUR-Felder ─────────────────────────────────
+// Zeigt Tausenderpunkte im Display; beim Submit wird zurück zu plain float.
+// Komma als Dezimaltrennzeichen wird akzeptiert.
+function _formatDE(num) {
+  // num is a float; format as German: 1.234.567,89
+  var parts = num.toFixed(2).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  // Strip trailing ,00 for whole numbers
+  if (parts[1] === '00') return parts[0];
+  return parts[0] + ',' + parts[1];
+}
+
+function _parseDE(str) {
+  // Accept both German (1.234,56) and plain (1234.56)
+  if (!str) return NaN;
+  str = str.trim();
+  // If contains both . and , → German format
+  if (str.indexOf('.') !== -1 && str.indexOf(',') !== -1) {
+    str = str.replace(/\./g, '').replace(',', '.');
+  } else {
+    str = str.replace(',', '.');
+  }
+  return parseFloat(str);
+}
+
+function _initDeNumberFormat() {
+  document.querySelectorAll('input.eur-input').forEach(function(input) {
+    // Always use type="text" so browser doesn't reject German number format
+    input.type = 'text';
+    input.inputMode = 'decimal';
+
+    // Format any pre-filled value (e.g. after form re-render on error)
+    if (input.value) {
+      var pre = _parseDE(input.value);
+      if (!isNaN(pre) && pre >= 0) {
+        input.dataset.rawValue = String(pre);
+        input.value = _formatDE(pre);
+      }
+    }
+
+    // On blur: format the raw value German-style for display
+    input.addEventListener('blur', function() {
+      var val = _parseDE(input.value);
+      if (!isNaN(val) && val >= 0) {
+        input.dataset.rawValue = String(val);
+        input.value = _formatDE(val);
+      }
+    });
+    // On focus: show plain number for easy editing
+    input.addEventListener('focus', function() {
+      if (input.dataset.rawValue !== undefined) {
+        input.value = input.dataset.rawValue;
+      }
+    });
+  });
+}
+
+// Before submit: ensure all eur-inputs have their raw numeric value (no formatting)
+document.addEventListener('submit', function(e) {
+  if (e.target.id !== 'roi-form') return;
+  document.querySelectorAll('input.eur-input').forEach(function(input) {
+    var raw = input.dataset.rawValue;
+    if (raw !== undefined) {
+      input.value = raw;
+    } else if (input.value) {
+      var val = _parseDE(input.value);
+      if (!isNaN(val)) {
+        input.value = String(val);
+      }
+    }
+  });
+}, true);
+
+document.addEventListener('DOMContentLoaded', function() {
+  _initCounters();
+  _initCollapse();
+  _initAllProbCalcs();
+  _initProcToggle();
+  _initTimeToggles();
+  _initSalaryCalc();
+  _initDeNumberFormat();
+});
+
+// ── Info-Modal ─────────────────────────────────────────────────────────────
+function showInfoModal(title, source, formulaHtml) {
+  var modal = document.getElementById('info-modal');
+  modal.querySelector('#info-modal-title').textContent = title;
+  modal.querySelector('#info-modal-source').textContent = source;
+  modal.querySelector('#info-modal-formula').innerHTML = formulaHtml;
+  modal.classList.add('show');
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var modal = document.getElementById('info-modal');
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal || e.target.classList.contains('info-modal-close')) {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+  });
+});
+</script>
+
+{# ── Info-Modal ────────────────────────────────────────────────────────────── #}
+<div id="info-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;max-width:640px;width:92%;padding:1.5rem 1.75rem;box-shadow:0 8px 32px rgba(0,0,0,.2);position:relative">
+    <button class="info-modal-close" type="button" style="position:absolute;top:.75rem;right:1rem;background:none;border:none;font-size:1.4rem;line-height:1;cursor:pointer;color:#666">&times;</button>
+    <div id="info-modal-title" style="font-weight:700;font-size:1rem;margin-bottom:.9rem;color:var(--dark)"></div>
+    <div style="font-size:.82rem;color:#555;margin-bottom:1rem"><span style="font-weight:600">Quelle:</span> <span id="info-modal-source"></span></div>
+    <div id="info-modal-formula" style="background:#f4f6fb;border-radius:8px;padding:.9rem 1.1rem"></div>
+  </div>
+</div>
+
+{% endblock %}

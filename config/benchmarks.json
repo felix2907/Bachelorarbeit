@@ -1,0 +1,181 @@
+{
+  "_meta": {
+    "description": "Benchmark hint values for the Stammdaten ROI Calculator V3. Edit freely – no code change required. Values appear as placeholder text in the form; they are NOT used in calculations. Empty fields calculate as 0.",
+    "basis": "Zoder MDM Business Value Assessment (53 engagements); Loshin (2011); Haug et al. (2011); Redman (1998); Otto & Österle (2016)",
+    "currency": "EUR",
+    "company_profile": "Mid-to-large industrial manufacturer, ~500 M EUR revenue, ~2.000 active supplier master records"
+  },
+
+  "direct": {
+    "errors": {
+      "cases_per_month": {
+        "value": 8,
+        "source": "Haug et al. (2011) – study of 260 manufacturers",
+        "comment": "Cases per month where wrong master data caused a downstream error (wrong delivery, wrong invoice, etc.)"
+      },
+      "hours_per_case": {
+        "value": 2.5,
+        "source": "Zoder (2015); Haug et al. (2011)",
+        "comment": "Average hours needed to investigate and resolve one error case"
+      },
+      "hourly_rate_eur": {
+        "value": 75,
+        "source": "Zoder (2015) – loaded clerk rate",
+        "comment": "Loaded hourly rate including overhead; specialist: 95–120 EUR"
+      }
+    },
+    "corrections": {
+      "corrections_per_month": {
+        "value": 25,
+        "source": "Zoder (2015) – MDM Business Value Assessment (53 engagements)",
+        "comment": "Number of individual manual master data corrections per month"
+      },
+      "hours_per_correction": {
+        "value": 1.0,
+        "source": "Zoder (2015)",
+        "comment": "Average hours per manual correction record in ERP/MDM"
+      },
+      "hourly_rate_eur": {
+        "value": 75,
+        "source": "Zoder (2015) – loaded clerk rate",
+        "comment": "Loaded hourly rate including overhead; specialist: 95–120 EUR"
+      }
+    },
+    "tickets": {
+      "tickets_per_month": {
+        "value": 20,
+        "source": "Loshin (2011); Zoder (2015) – MDM Business Value Assessment",
+        "comment": "Data-related support and key-user tickets per month"
+      },
+      "hours_per_ticket": {
+        "value": 0.5,
+        "source": "Zoder (2015)",
+        "comment": "Average hours to process one data-quality-related support ticket"
+      },
+      "hourly_rate_eur": {
+        "value": 75,
+        "source": "Zoder (2015) – loaded clerk rate",
+        "comment": "Loaded hourly rate for support staff"
+      }
+    }
+  },
+
+  "process": {
+    "_defaults": {
+      "runs_per_year": {
+        "value": 2000,
+        "source": "Zoder MDM Business Value Assessment",
+        "comment": "Generic fallback for any unlisted process"
+      },
+      "error_rate": {
+        "value": 0.05,
+        "source": "Redman (1998) 'Hidden Data Factory' – one-in-twenty rule",
+        "comment": "5 % of process runs affected by master data errors; confirmed by Haug et al. (2011)"
+      },
+      "extra_hours_per_error": {
+        "value": 2.0,
+        "source": "Eppler & Helfert (2004)",
+        "comment": "Average additional handling time per defective process run"
+      },
+      "hourly_rate_eur": {
+        "value": 75,
+        "source": "Internal benchmark",
+        "comment": "Procurement clerk loaded rate; specialist: 120 EUR"
+      }
+    },
+    "per_process": {
+      "Lieferantenanlage": {
+        "runs_per_year": { "value": 400,  "source": "Zoder MDM Business Value Assessment", "comment": "New and reactivated supplier records per year" },
+        "error_rate":     { "value": 0.12, "source": "Haug et al. (2011)", "comment": "12 % of new supplier records contain at least one field error" },
+        "extra_hours_per_error": { "value": 3.5, "source": "Eppler & Helfert (2004)", "comment": "Re-validation, contact, re-entry" },
+        "hourly_rate_eur": { "value": 95, "source": "Internal benchmark – vendor master specialist", "comment": "Between clerk (75) and expert (120)" }
+      },
+      "Bestellung": {
+        "runs_per_year": { "value": 8000, "source": "Zoder MDM Business Value Assessment", "comment": "Purchase orders per year" },
+        "error_rate":    { "value": 0.04, "source": "Redman (1998); Loshin (2011)", "comment": "4 % of POs affected by supplier master errors" },
+        "extra_hours_per_error": { "value": 1.5, "source": "Eppler & Helfert (2004)", "comment": "Correction, re-approval, supplier notification" },
+        "hourly_rate_eur": { "value": 75, "source": "Internal benchmark", "comment": "Procurement clerk" }
+      },
+      "Rechnungsfreigabe": {
+        "runs_per_year": { "value": 7500, "source": "Zoder MDM Business Value Assessment", "comment": "Invoice approval runs per year" },
+        "error_rate":    { "value": 0.06, "source": "Loshin (2011); Haug et al. (2011)", "comment": "6 % of invoices blocked due to master data mismatch" },
+        "extra_hours_per_error": { "value": 2.0, "source": "Eppler & Helfert (2004)", "comment": "Manual clarification cycle per blocked invoice" },
+        "hourly_rate_eur": { "value": 75, "source": "Internal benchmark", "comment": "Accounts-payable clerk" }
+      },
+      "Wareneingang": {
+        "runs_per_year": { "value": 10000, "source": "Zoder MDM Business Value Assessment", "comment": "Goods receipt postings per year" },
+        "error_rate":    { "value": 0.03,  "source": "Redman (1998)", "comment": "3 % require manual intervention due to article/supplier master errors" },
+        "extra_hours_per_error": { "value": 1.0, "source": "Eppler & Helfert (2004)", "comment": "Re-booking, deviation note" },
+        "hourly_rate_eur": { "value": 75, "source": "Internal benchmark", "comment": "Warehouse/logistics clerk" }
+      }
+    }
+  },
+
+  "system": {
+    "_defaults": {
+      "annual_opex_eur": { "value": 150000, "source": "Gartner IT Spending Benchmarks 2023", "comment": "Generic fallback for unlisted systems" },
+      "data_dependency": { "value": 0.40,   "source": "Moody & Walsh (1999)", "comment": "40 % of system value driven by master data (generic)" },
+      "dq_rate_pct":     { "value": 95,     "source": "Zoder MDM Business Value Assessment", "comment": "95 % DQ rate → 5 % error rate as baseline" }
+    },
+    "per_system": {
+      "SAP MM": {
+        "annual_opex_eur": { "value": 480000, "source": "Gartner IT Spending Benchmarks 2023; SAP advisory", "comment": "License + basis + support for SAP MM" },
+        "data_dependency": { "value": 0.65,   "source": "Loshin (2011); Zoder MDM BVA", "comment": "SAP MM highly dependent on vendor/material master" },
+        "dq_rate_pct":     { "value": 95,     "source": "Haug et al. (2011); Zoder MDM BVA", "comment": "5 % of records contain detectable errors" }
+      },
+      "ERP-Module": {
+        "annual_opex_eur": { "value": 320000, "source": "Gartner IT Spending Benchmarks 2023", "comment": "FI/CO, SD, PP annual ops cost share" },
+        "data_dependency": { "value": 0.45,   "source": "Eppler & Helfert (2004)", "comment": "Moderate master data dependency" },
+        "dq_rate_pct":     { "value": 95,     "source": "Redman (1998)", "comment": "Same baseline as SAP MM" }
+      },
+      "BI-Tool": {
+        "annual_opex_eur": { "value": 120000, "source": "Gartner Magic Quadrant BI 2023", "comment": "Annual license + maintenance" },
+        "data_dependency": { "value": 0.70,   "source": "Moody & Walsh (1999)", "comment": "Analytics quality equals input data quality" },
+        "dq_rate_pct":     { "value": 92,     "source": "Zoder MDM BVA", "comment": "Errors propagated from source systems; slightly lower DQ" }
+      },
+      "MDM-System": {
+        "annual_opex_eur": { "value": 200000, "source": "Gartner MDM Market Guide 2023", "comment": "Annual ops of existing MDM platform" },
+        "data_dependency": { "value": 0.90,   "source": "Beek (2013)", "comment": "MDM system value almost entirely driven by master data quality" },
+        "dq_rate_pct":     { "value": 95,     "source": "Zoder MDM BVA", "comment": "Residual error rate even within existing MDM" }
+      }
+    }
+  },
+
+  "risk": {
+    "_defaults": {
+      "max_damage_eur":       { "value": 75000, "source": "Otto & Österle (2016)", "comment": "Generic fallback maximum damage" },
+      "probability_per_year": { "value": 0.10,  "source": "Otto & Österle (2016)", "comment": "10 % annual probability as neutral starting point" }
+    },
+    "per_risk": {
+      "DSGVO-Verstoß": {
+        "max_damage_eur":       { "value": 500000, "source": "GDPR Art. 83(4); EDPB enforcement statistics 2022", "comment": "Conservative upper bound for mid-market GDPR fine" },
+        "probability_per_year": { "value": 0.02,   "source": "Otto & Österle (2016); EDPB Annual Report 2022", "comment": "2 % annual probability of notifiable incident linked to supplier master data" }
+      },
+      "Lieferantenausfall durch falsche Daten": {
+        "max_damage_eur":       { "value": 250000, "source": "Otto & Österle (2016); D&B Supply Chain Risk Report 2023", "comment": "Production stoppage cost 1–3 days" },
+        "probability_per_year": { "value": 0.05,   "source": "D&B Supply Chain Risk Report 2023; Zoder MDM BVA", "comment": "5 % probability of data-induced supplier disruption" }
+      },
+      "Auditfinding": {
+        "max_damage_eur":       { "value": 80000, "source": "Otto & Österle (2016); Big-4 internal audit benchmarks 2022", "comment": "Re-audit + remediation + management attention" },
+        "probability_per_year": { "value": 0.20,  "source": "Zoder MDM BVA – 1 in 5 clients had audit findings linked to master data", "comment": "20 % annual probability" }
+      }
+    }
+  },
+
+  "investment": {
+    "scenarios": {
+      "Basisbereinigung": {
+        "investment_eur":  { "value": 50000,  "source": "Zoder MDM BVA – low-complexity engagement", "comment": "One-time capex for basic data cleansing and governance setup" },
+        "annual_opex_eur": { "value": 10000,  "source": "Zoder MDM BVA", "comment": "Annual maintenance and governance effort" }
+      },
+      "Zielbereinigung": {
+        "investment_eur":  { "value": 120000, "source": "Zoder MDM BVA – medium-complexity engagement", "comment": "MDM tool + integration + process redesign" },
+        "annual_opex_eur": { "value": 20000,  "source": "Zoder MDM BVA", "comment": "Annual platform operations and stewardship" }
+      },
+      "Vollbereinigung": {
+        "investment_eur":  { "value": 250000, "source": "Zoder MDM BVA – high-complexity engagement", "comment": "Full MDM programme including change management" },
+        "annual_opex_eur": { "value": 35000,  "source": "Zoder MDM BVA", "comment": "Annual full-programme operations" }
+      }
+    }
+  }
+}
